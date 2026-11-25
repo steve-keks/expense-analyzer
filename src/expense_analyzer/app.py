@@ -117,7 +117,7 @@ def style_figure(fig: go.Figure, height: int) -> go.Figure:
     chrome = CHROME[theme()]
     fig.update_layout(
         height=height,
-        margin=dict(l=0, r=8, t=8, b=0),
+        margin=dict(l=8, r=8, t=8, b=0),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font=dict(color=chrome["ink"], family=FONT, size=12),
@@ -133,101 +133,242 @@ def style_figure(fig: go.Figure, height: int) -> go.Figure:
     return fig
 
 
-def show_chart(fig: go.Figure, height: int) -> None:
-    st.plotly_chart(style_figure(fig, height), use_container_width=True, config=CHART_CONFIG)
+def show_chart(fig: go.Figure, height: int, **layout) -> None:
+    """Apply the shared style, then chart-specific ``layout`` overrides, and render."""
+    fig = style_figure(fig, height)
+    if layout:
+        fig.update_layout(**layout)
+    # theme=None: our own styling, so Streamlit's chart theme doesn't override margins/colors.
+    st.plotly_chart(fig, use_container_width=True, config=CHART_CONFIG, theme=None)
 
 
 # --------------------------------------------------------------------------- pages
 
 
-def overview_page():
+def rgba(hex_color: str, alpha: float) -> str:
+    r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    return f"rgba({r},{g},{b},{alpha})"
+
+
+def ratio_gauge(title: str, value: float, target: float, higher_is_better: bool,
+                help_text: str) -> None:
+    """A single ratio against a target, as a one-hue meter with a status label (not color alone)."""
+    chrome = CHROME[theme()]
+    on_track = value >= target if higher_is_better else value <= target
+    top = max(1.0, value * 1.1)
+    with st.container(border=True, height="stretch"):
+        st.markdown(f"**{title}**", help=help_text)
+        fig = go.Figure(
+            go.Indicator(
+                mode="gauge+number",
+                value=value * 100,
+                number=dict(suffix=" %", valueformat=".1f", font=dict(size=30)),
+                gauge=dict(
+                    shape="angular",
+                    axis=dict(range=[min(0, value * 100), top * 100], ticksuffix="%",
+                              tickfont=dict(size=10), nticks=5),
+                    bar=dict(color=SERIES[theme()][0], thickness=0.35),
+                    bgcolor=chrome["grid"],
+                    borderwidth=0,
+                    threshold=dict(line=dict(color=chrome["ink"], width=2), thickness=0.8,
+                                   value=target * 100),
+                ),
+            )
+        )
+        show_chart(fig, 150, margin=dict(l=36, r=36, t=8, b=0))
+        side = "at least" if higher_is_better else "at most"
+        if on_track:
+            st.caption(f":material/check_circle: On track (target {side} {target:.0%})")
+        else:
+            st.caption(f":material/warning: Off target (target {side} {target:.0%})")
+
+
+def donut(values: pd.Series, colors: dict[str, str], empty: str) -> None:
+    """Part-to-whole for up to five categories plus Other, with the total in the middle."""
+    if values.empty:
+        st.caption(empty)
+        return
+    chrome = CHROME[theme()]
+    fig = go.Figure(
+        go.Pie(
+            labels=values.index,
+            values=values.values,
+            hole=0.6,
+            sort=False,
+            direction="clockwise",
+            marker=dict(colors=[colors.get(name, chrome["other"]) for name in values.index],
+                        line=dict(color=chrome["surface"], width=2)),
+            textinfo="percent",
+            textposition="outside",
+            texttemplate="%{percent:.0%}",
+            hovertemplate="%{label}: %{value:,.2f} € (%{percent:.1%})<extra></extra>",
+        )
+    )
+    show_chart(
+        fig, 340,
+        showlegend=True,
+        legend=dict(orientation="h", y=-0.05, yanchor="top", x=0.5, xanchor="center"),
+        annotations=[dict(text=f"<b>{euro(values.sum(), 0)}</b>", showarrow=False,
+                          font=dict(size=16, color=chrome["ink"]))],
+        margin=dict(l=24, r=24, t=28, b=8),
+    )
+
+
+def trend_with_forecast(series: pd.Series, name: str, color: str,
+                        floor: float | None = 0.0) -> None:
+    """Actual monthly values, then a naive forecast with its range as a band in the same hue."""
+    fc = analysis.forecast(series, floor=floor)
+    actual_x = [month_label(m, "%b %y") for m in series.index]
+    future_x = [month_label(m, "%b %y") for m in fc.index]
+    # The forecast line starts at the last actual month so the two connect.
+    bridge_x = actual_x[-1:] + future_x
+    bridge_y = [series.iloc[-1], *fc["forecast"]]
+    fig = go.Figure(
+        [
+            go.Scatter(x=future_x, y=fc["upper"], mode="lines", line=dict(width=0),
+                       hoverinfo="skip", showlegend=False),
+            go.Scatter(x=future_x, y=fc["lower"], mode="lines", line=dict(width=0),
+                       fill="tonexty", fillcolor=rgba(color, 0.18), name="Expected range",
+                       customdata=fc["upper"],
+                       hovertemplate="Range: %{y:,.0f} – %{customdata:,.0f} €<extra></extra>"),
+            go.Scatter(x=actual_x, y=series.values, mode="lines+markers", name=name,
+                       line=dict(color=color, width=2),
+                       marker=dict(size=8, color=color,
+                                   line=dict(color=CHROME[theme()]["surface"], width=2)),
+                       hovertemplate=f"{name}: %{{y:,.2f}} €<extra></extra>"),
+            go.Scatter(x=bridge_x, y=bridge_y, mode="lines+markers", name="Forecast",
+                       line=dict(color=color, width=2, dash="dot"),
+                       marker=dict(size=7, color=CHROME[theme()]["surface"],
+                                   line=dict(color=color, width=2)),
+                       hovertemplate="Forecast: %{y:,.2f} €<extra></extra>"),
+        ]
+    )
+    fig.update_layout(hovermode="x unified", legend_traceorder="normal")
+    fig.update_yaxes(ticksuffix=" €", tickformat="~s")
+    # Month labels are categories: fix their order, or the band (drawn first) would put
+    # the forecast months before the actual ones.
+    fig.update_xaxes(showgrid=False, categoryorder="array", categoryarray=actual_x + future_x)
+    # Fixed left margin for the € tick labels; legend above the plot, not over the first points.
+    show_chart(fig, 300, margin=dict(l=56, r=8, t=56, b=0),
+               legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0))
+
+
+def dashboard_page():
     conn = get_connection()
     df, excluded = load_for_totals(conn)
-    picker = page_header("Month overview", "Where your money went this month.")
+    picker = page_header("Dashboard", "Income, spending, budgets and where things are heading.")
     if df.empty:
         empty_state()
         return
 
     months = sorted(analysis.with_month(df)["month"].unique(), reverse=True)
-    month = picker.selectbox("Month", months, format_func=month_label, label_visibility="collapsed")
-    excluded_note(excluded[excluded["date"].dt.to_period("M").astype(str) == month])
+    choice = picker.selectbox(
+        "Period", ["All", *months], index=1,
+        format_func=lambda m: "All months" if m == "All" else month_label(m),
+        label_visibility="collapsed",
+    )
+    month = None if choice == "All" else choice
+    in_period = excluded if month is None else excluded[
+        excluded["date"].dt.to_period("M").astype(str) == month]
+    excluded_note(in_period)
 
-    # This month plus up to five before it, oldest first, for the trend lines in the cards.
-    index = months.index(month)
-    window = [analysis.month_summary(df, m) for m in reversed(months[index:index + 6])]
-    summary, previous = window[-1], (window[-2] if len(window) > 1 else None)
+    series = analysis.monthly_series(df)
+    summary = analysis.month_summary(df, month)
+    previous = None
+    if month and months.index(month) + 1 < len(months):
+        previous = analysis.month_summary(df, months[months.index(month) + 1])
+    # Sparklines: up to the chosen month (or all months), last six.
+    history = series if month is None else series.loc[:month]
+    history = history.iloc[-6:]
 
     def delta(key):
         return euro(summary[key] - previous[key]) if previous else None
 
-    trend = "vs. previous month" if previous else None
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Income", euro(summary["income"]), delta("income"), border=True,
+    trend = "vs. last month" if previous else None
+    colors = SERIES[theme()]
+
+    # Row 1: totals and the two ratios.
+    k1, k2, g1, g2 = st.columns([1, 1, 1.15, 1.15])
+    k1.metric("Total income", euro(summary["income"]), delta("income"), border=True,
               icon=":material/arrow_downward:", delta_description=trend,
-              chart_data=[s["income"] for s in window], chart_type="area")
-    c2.metric("Expenses", euro(summary["expenses"]), delta("expenses"), delta_color="inverse",
-              border=True, icon=":material/arrow_upward:", delta_description=trend,
-              chart_data=[s["expenses"] for s in window], chart_type="area")
-    c3.metric("Net", euro(summary["net"]), delta("net"), border=True,
-              icon=":material/account_balance_wallet:", delta_description=trend,
-              chart_data=[s["net"] for s in window], chart_type="bar")
+              chart_data=history["income"].tolist(), chart_type="area", height="stretch")
+    k2.metric("Total expenses", euro(summary["expenses"]), delta("expenses"),
+              delta_color="inverse", border=True, icon=":material/arrow_upward:",
+              delta_description=trend, chart_data=history["expenses"].tolist(),
+              chart_type="area", height="stretch")
+    with g1:
+        ratio_gauge("Expense-to-income ratio", summary["expense_ratio"], target=0.8,
+                    higher_is_better=False, help_text="Expenses divided by income.")
+    with g2:
+        ratio_gauge("Savings rate", summary["savings_rate"], target=0.2,
+                    higher_is_better=True, help_text="Income minus expenses, divided by income.")
 
-    by_category = analysis.expenses_by_category(df, month)
-    left, right = st.columns([2, 3])
-    with left, st.container(border=True, height="stretch"):
-        st.subheader("Spending by category")
-        if by_category.empty:
-            st.caption("No spending this month.")
+    # Row 2: where money comes from, where it goes, and budgets.
+    # Colors follow the category (ranked over all months), so they stay put across periods.
+    expense_rank = list(analysis.expenses_by_category(df).index[:TOP_CATEGORIES])
+    income_rank = list(analysis.income_by_category(df).index[:TOP_CATEGORIES])
+    c1, c2, c3 = st.columns(3)
+    with c1, st.container(border=True, height="stretch"):
+        st.subheader("Income by category")
+        donut(analysis.group_other(analysis.income_by_category(df, month), income_rank),
+              dict(zip(income_rank, colors)), "No income in this period.")
+    with c2, st.container(border=True, height="stretch"):
+        st.subheader("Expense breakdown")
+        donut(analysis.group_other(analysis.expenses_by_category(df, month), expense_rank),
+              dict(zip(expense_rank, colors)), "No spending in this period.")
+    with c3, st.container(border=True, height="stretch"):
+        st.subheader("Budget compliance")
+        budget = analysis.budget_compliance(df, storage.budgets(conn), month)
+        if budget.empty:
+            st.caption("Set a monthly budget per category to compare it with your spending.")
+            st.page_link(PAGES["categories"], label="Set budgets", icon=":material/savings:")
         else:
+            chrome = CHROME[theme()]
+            labels = [f"{used:.0%}" + (" · over" if used > 1 else "") for used in budget["used"]]
             fig = go.Figure(
-                go.Bar(
-                    x=by_category.values,
-                    y=by_category.index,
-                    orientation="h",
-                    marker_color=SERIES[theme()][0],
-                    hovertemplate="%{y}: %{x:,.2f} €<extra></extra>",
-                )
+                [
+                    go.Bar(name="Budget", y=budget.index, x=budget["budget"], orientation="h",
+                           marker_color=chrome["other"],
+                           hovertemplate="Budget: %{x:,.2f} €<extra></extra>"),
+                    go.Bar(name="Spent", y=budget.index, x=budget["spent"], orientation="h",
+                           marker_color=colors[0], text=labels, textposition="outside",
+                           textfont=dict(color=chrome["ink"], size=11), cliponaxis=False,
+                           hovertemplate="Spent: %{x:,.2f} €<extra></extra>"),
+                ]
             )
+            fig.update_layout(barmode="group", bargap=0.35, bargroupgap=0.1,
+                              legend_traceorder="normal")
             fig.update_yaxes(autorange="reversed", showgrid=False)
-            fig.update_xaxes(ticksuffix=" €")
-            show_chart(fig, 40 + 32 * len(by_category))
-            with st.expander("Show as table", icon=":material/table_rows:"):
-                st.dataframe(
-                    by_category.rename("Spent").to_frame(),
-                    use_container_width=True,
-                    column_config={"Spent": st.column_config.NumberColumn(format="%.2f €")},
-                )
+            # Headroom on the right for the "% used" labels.
+            top = budget[["budget", "spent"]].max().max()
+            fig.update_xaxes(ticksuffix=" €", tickformat="~s", range=[0, top * 1.4])
+            show_chart(fig, max(260, 70 + 52 * len(budget)),
+                       margin=dict(l=8, r=16, t=40, b=0),
+                       legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0))
 
-    with right, st.container(border=True, height="stretch"):
-        st.subheader("Monthly spending")
-        st.caption("Your five biggest categories over time; the rest is grouped as Other.")
-        # Colors follow the category: ranked by all-time spending, not by the
-        # selected month, so they never repaint when you switch months.
-        top = list(analysis.expenses_by_category(df).index[:TOP_CATEGORIES])
-        table = analysis.monthly_by_category(df, top)
-        colors = dict(zip(top, SERIES[theme()]), Other=CHROME[theme()]["other"])
-        fig = go.Figure(
-            [
-                go.Bar(
-                    name=name,
-                    x=[month_label(m, "%b %y") for m in table.index],
-                    y=table[name],
-                    marker_color=colors[name],
-                    marker_line=dict(width=0),
-                    hovertemplate=f"{name}: %{{y:,.2f}} €<extra></extra>",
-                )
-                for name in table.columns
-            ]
-        )
-        fig.update_layout(barmode="stack", hovermode="x unified", legend_traceorder="normal")
-        fig.update_yaxes(ticksuffix=" €")
-        fig.update_xaxes(showgrid=False)
-        show_chart(fig, 340)
+    # Row 3: trends with a simple forecast.
+    t1, t2, t3 = st.columns(3)
+    for column, title, key, color, floor in (
+        (t1, "Cash flow and forecast", "net", colors[2], None),
+        (t2, "Expense trend and forecast", "expenses", colors[1], 0.0),
+        (t3, "Income trend and forecast", "income", colors[0], 0.0),
+    ):
+        with column, st.container(border=True, height="stretch"):
+            st.subheader(title)
+            trend_with_forecast(series[key], {"net": "Cash flow", "expenses": "Expenses",
+                                              "income": "Income"}[key], color, floor)
+    st.caption(
+        ":material/info: Forecast = average of the last 6 months; the band shows the typical "
+        "month-to-month variation. A rough guide, not a prediction."
+    )
 
     with st.container(border=True):
         st.subheader("Biggest expenses")
-        month_rows = analysis.with_month(df).query("month == @month and amount < 0")
-        biggest = month_rows.nsmallest(10, "amount")[["date", "payee", "category", "amount"]]
+        rows = analysis.with_month(df)
+        if month:
+            rows = rows[rows["month"] == month]
+        biggest = rows[rows["amount"] < 0].nsmallest(10, "amount")[
+            ["date", "payee", "category", "amount"]]
         st.dataframe(
             biggest,
             hide_index=True,
@@ -481,10 +622,49 @@ def categories_page():
     conn = get_connection()
     categorizer = get_categorizer(conn)
     page_header("Categories", "Your categories, remembered payees and automatic rules.")
-    yours, remembered, rules = st.tabs(
-        [":material/sell: Categories", ":material/person_pin: Remembered payees",
-         ":material/rule: Automatic rules"]
+    yours, budgets_tab, remembered, rules = st.tabs(
+        [":material/sell: Categories", ":material/savings: Budgets",
+         ":material/person_pin: Remembered payees", ":material/rule: Automatic rules"]
     )
+
+    with budgets_tab:
+        st.caption("Plan how much you want to spend per month. The dashboard compares it with "
+                   "what you actually spent. Leave a budget empty to skip that category.")
+        df, _ = load_for_totals(conn)
+        current = storage.budgets(conn)
+        spending = analysis.spending_categories(df) if not df.empty else []
+        names = sorted(dict.fromkeys([*spending, *current]), key=str.lower)
+        month_count = max(analysis.with_month(df)["month"].nunique(), 1) if not df.empty else 1
+        average = (analysis.expenses_by_category(df) / month_count) if not df.empty else pd.Series()
+        table = pd.DataFrame(
+            {
+                "category": names,
+                "average": [average.get(name, 0.0) for name in names],
+                "budget": [current.get(name) for name in names],
+            }
+        )
+        with st.form("budgets", border=False):
+            edited = st.data_editor(
+                table,
+                hide_index=True,
+                use_container_width=True,
+                height=38 + 35 * len(table),  # show every category, no inner scrolling
+                disabled=["category", "average"],
+                column_config={
+                    "category": st.column_config.TextColumn("Category"),
+                    "average": st.column_config.NumberColumn(
+                        "Avg. spent per month", format="%.2f €",
+                        help="Over all months with transactions"),
+                    "budget": st.column_config.NumberColumn(
+                        "Monthly budget", format="%.2f €", min_value=0, step=10),
+                },
+            )
+            if st.form_submit_button("Save budgets", type="primary", icon=":material/save:"):
+                storage.set_budgets(conn, {
+                    row.category: row.budget for row in edited.itertuples()
+                    if pd.notna(row.budget)
+                })
+                st.success("Budgets saved.", icon=":material/check_circle:")
 
     with yours:
         with st.container(border=True):
@@ -535,7 +715,7 @@ def categories_page():
 # --------------------------------------------------------------------------- navigation
 
 PAGES = {
-    "month": st.Page(overview_page, title="Month overview", icon=":material/space_dashboard:",
+    "month": st.Page(dashboard_page, title="Dashboard", icon=":material/space_dashboard:",
                      default=True),
     "year": st.Page(year_page, title="Year overview", icon=":material/calendar_month:",
                     url_path="year"),

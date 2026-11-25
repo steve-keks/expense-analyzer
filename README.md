@@ -15,8 +15,11 @@ Then open http://localhost:8501. No bank export at hand? Go to **Import** and cl
 
 ## Pages
 
-- **Month overview**: income, expenses and net for a month (compared with the previous
-  month), spending by category, monthly trend and the biggest expenses.
+- **Dashboard**: for one month or all months — total income and expenses, the
+  expense-to-income ratio and savings rate (against an 80% / 20% target), income and
+  expenses by category, budget vs. actual per category, trends for cash flow, expenses
+  and income with a simple 3-month forecast, and the biggest expenses. The forecast is
+  the average of the last 6 months; the band is their typical variation.
 - **Year overview**: yearly income, expenses, net, savings rate and average monthly
   spending (compared with the previous year), income vs. expenses for each month, and a
   category × month table with each category's total, monthly average and share.
@@ -25,8 +28,8 @@ Then open http://localhost:8501. No bank export at hand? Go to **Import** and cl
   other transaction from that payee and is remembered for future imports.
 - **Import**: upload one or more CSV exports. Duplicates are skipped, so
   overlapping exports are fine.
-- **Categories**: add your own categories, forget remembered payees, re-run the
-  automatic rules.
+- **Categories**: add your own categories, set a monthly budget per category, forget
+  remembered payees, re-run the automatic rules.
 
 ## How categories are assigned
 

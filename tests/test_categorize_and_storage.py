@@ -124,6 +124,12 @@ def test_change_without_remember_only_touches_one_row(conn):
     assert storage.learned_rules(conn) == {}
 
 
+def test_budgets_replace_and_drop_empty(conn):
+    storage.set_budgets(conn, {"Groceries": 400, "Dining Out": 150})
+    storage.set_budgets(conn, {"Groceries": 450, "Dining Out": 0, "Transport": None})
+    assert storage.budgets(conn) == {"Groceries": 450.0}
+
+
 def test_recategorize_keeps_manual_choices(conn):
     categorizer = Categorizer.from_yaml(RULES)
     storage.add_transactions(conn, transactions(("2026-11-01", "REWE", "x", -5.0)), categorizer)

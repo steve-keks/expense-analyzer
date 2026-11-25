@@ -15,7 +15,67 @@ def frame():
 
 def test_month_summary():
     # The 20 € Shopping refund lowers expenses instead of counting as income.
-    assert analysis.month_summary(frame(), "2026-10") == {"income": 3000.0, "expenses": 30.0, "net": 2970.0}
+    summary = analysis.month_summary(frame(), "2026-10")
+    assert (summary["income"], summary["expenses"], summary["net"]) == (3000.0, 30.0, 2970.0)
+
+
+def test_month_summary_all_months_and_ratios():
+    summary = analysis.month_summary(frame(), None)
+    assert summary["income"] == 3000.0
+    assert summary["expenses"] == 120.0
+    assert summary["expense_ratio"] == 0.04
+    assert summary["savings_rate"] == 0.96
+
+
+def test_monthly_series_fills_gaps():
+    df = frame()
+    df.loc[4, "date"] = pd.Timestamp("2027-01-03")  # leaves Dec 2026 empty
+    table = analysis.monthly_series(df)
+    assert list(table.index) == ["2026-10", "2026-11", "2026-12", "2027-01"]
+    assert table.loc["2026-12"].tolist() == [0.0, 0.0, 0.0]
+    assert table.loc["2026-10", "net"] == 2970.0
+
+
+def test_forecast_average_with_bounds():
+    values = pd.Series([100.0, 200.0, 300.0], index=["2026-01", "2026-02", "2026-03"])
+    result = analysis.forecast(values, horizon=2)
+    assert list(result.index) == ["2026-04", "2026-05"]
+    assert result["forecast"].tolist() == [200.0, 200.0]
+    spread = values.std(ddof=0)
+    assert result.loc["2026-04", "lower"] == 200.0 - spread
+    assert result.loc["2026-04", "upper"] == 200.0 + spread
+
+
+def test_forecast_flat_history_still_has_bounds_and_floor():
+    flat = analysis.forecast(pd.Series([50.0], index=["2026-01"]))
+    assert flat.loc["2026-02", ["lower", "upper"]].tolist() == [45.0, 55.0]
+    negative = pd.Series([-100.0, 100.0], index=["2026-01", "2026-02"])
+    assert analysis.forecast(negative)["lower"].iloc[0] == 0.0
+    assert analysis.forecast(negative, floor=None)["lower"].iloc[0] == -100.0
+
+
+def test_group_other_keeps_fixed_categories():
+    values = pd.Series({"a": 1.0, "b": 5.0, "c": 3.0, "d": 2.0})
+    # "a" stays separate even though it's the smallest this period; "x" has no data.
+    grouped = analysis.group_other(values, keep=["a", "b", "x"])
+    assert grouped.to_dict() == {"a": 1.0, "b": 5.0, "Other": 5.0}
+    assert analysis.group_other(values, keep=list("abcd")).to_dict() == values.to_dict()
+
+
+def test_income_by_category():
+    assert analysis.income_by_category(frame()).to_dict() == {"Income": 3000.0}
+    assert analysis.income_by_category(frame(), "2026-11").empty
+
+
+def test_budget_compliance():
+    budgets = {"Groceries": 100.0, "Shopping": 20.0}
+    month = analysis.budget_compliance(frame(), budgets, "2026-11")
+    assert month.loc["Groceries"].tolist() == [100.0, 80.0, 0.8]
+    assert month.loc["Shopping", "spent"] == 0.0
+    # All months: two months of data, so twice the monthly budget.
+    total = analysis.budget_compliance(frame(), budgets)
+    assert total.loc["Shopping"].tolist() == [40.0, 30.0, 0.75]
+    assert analysis.budget_compliance(frame(), {}).empty
 
 
 def test_refunds_reduce_their_category():

@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS payee_rules (
 CREATE TABLE IF NOT EXISTS custom_categories (
     name TEXT PRIMARY KEY
 );
+CREATE TABLE IF NOT EXISTS budgets (
+    category TEXT PRIMARY KEY,
+    monthly  REAL NOT NULL   -- planned spending per month, in euros
+);
 """
 
 
@@ -95,6 +99,20 @@ def custom_categories(conn: sqlite3.Connection) -> list[str]:
 
 def add_custom_category(conn: sqlite3.Connection, name: str) -> None:
     conn.execute("INSERT OR IGNORE INTO custom_categories VALUES (?)", (name.strip(),))
+    conn.commit()
+
+
+def budgets(conn: sqlite3.Connection) -> dict[str, float]:
+    return dict(conn.execute("SELECT category, monthly FROM budgets").fetchall())
+
+
+def set_budgets(conn: sqlite3.Connection, monthly: dict[str, float]) -> None:
+    """Replace all budgets. Categories with no or zero budget are removed."""
+    conn.execute("DELETE FROM budgets")
+    conn.executemany(
+        "INSERT INTO budgets VALUES (?, ?)",
+        [(category, float(amount)) for category, amount in monthly.items() if amount and amount > 0],
+    )
     conn.commit()
 
 
