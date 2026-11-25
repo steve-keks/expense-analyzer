@@ -1,0 +1,96 @@
+"""Monthly and yearly aggregations used by the dashboard."""
+
+from __future__ import annotations
+
+import pandas as pd
+
+
+def with_month(df: pd.DataFrame) -> pd.DataFrame:
+    return df.assign(month=df["date"].dt.to_period("M").astype(str))
+
+
+def month_summary(df: pd.DataFrame, month: str) -> dict[str, float]:
+    """Income and expenses for one month; refunds reduce expenses, not add income."""
+    spending = df["category"].isin(spending_categories(df))
+    rows = with_month(df).assign(spending=spending).query("month == @month")
+    income = rows.loc[~rows["spending"], "amount"].sum()
+    expenses = -rows.loc[rows["spending"], "amount"].sum()
+    return {"income": income, "expenses": expenses, "net": income - expenses}
+
+
+def expenses_by_category(df: pd.DataFrame, month: str | None = None) -> pd.Series:
+    """Net spending per category (refunds reduce their category), largest first."""
+    rows = with_month(df)
+    if month:
+        rows = rows[rows["month"] == month]
+    spending = rows[rows["category"].isin(spending_categories(rows))]
+    totals = -spending.groupby("category")["amount"].sum()
+    return totals[totals > 0].sort_values(ascending=False)
+
+
+def spending_categories(df: pd.DataFrame) -> list[str]:
+    """Categories that are mostly outgoing money."""
+    net = df.groupby("category")["amount"].sum()
+    return list(net[net < 0].index)
+
+
+def monthly_by_category(df: pd.DataFrame, top: list[str]) -> pd.DataFrame:
+    """Monthly spending with categories outside ``top`` folded into "Other"."""
+    rows = with_month(df)
+    rows = rows[rows["category"].isin(spending_categories(rows))]
+    rows = rows.assign(group=rows["category"].where(rows["category"].isin(top), "Other"))
+    table = (-rows.groupby(["month", "group"])["amount"].sum()).clip(lower=0).unstack(fill_value=0)
+    return table[[c for c in [*top, "Other"] if c in table.columns]]
+
+
+def years(df: pd.DataFrame) -> list[int]:
+    """Years with transactions, newest first."""
+    return sorted(df["date"].dt.year.unique().tolist(), reverse=True)
+
+
+def _year_rows(df: pd.DataFrame, year: int) -> pd.DataFrame:
+    """One year's rows, flagged as spending using the whole history (like ``month_summary``)."""
+    spending = df["category"].isin(spending_categories(df))
+    rows = df.assign(spending=spending, month_number=df["date"].dt.month)
+    return rows[rows["date"].dt.year == year]
+
+
+def monthly_totals(df: pd.DataFrame, year: int) -> pd.DataFrame:
+    """Income, expenses and net for each month 1-12 of ``year`` (zero where no data)."""
+    rows = _year_rows(df, year)
+    income = rows[~rows["spending"]].groupby("month_number")["amount"].sum()
+    expenses = -rows[rows["spending"]].groupby("month_number")["amount"].sum()
+    table = pd.DataFrame({"income": income, "expenses": expenses}).reindex(range(1, 13), fill_value=0.0)
+    table = table.fillna(0.0)
+    table["net"] = table["income"] - table["expenses"]
+    table["has_data"] = table.index.isin(rows["month_number"])
+    return table
+
+
+def year_summary(df: pd.DataFrame, year: int) -> dict[str, float]:
+    """Totals for a year, plus averages over the months that have data."""
+    months = monthly_totals(df, year)
+    income, expenses = months["income"].sum(), months["expenses"].sum()
+    months_with_data = int(months["has_data"].sum())
+    return {
+        "income": income,
+        "expenses": expenses,
+        "net": income - expenses,
+        "savings_rate": (income - expenses) / income if income > 0 else 0.0,
+        "months": months_with_data,
+        "avg_monthly_expenses": expenses / months_with_data if months_with_data else 0.0,
+    }
+
+
+def category_by_month(df: pd.DataFrame, year: int) -> pd.DataFrame:
+    """Spending per category (rows) and month 1-12 (columns), plus a total, largest first.
+
+    Refunds reduce their category; categories that net to zero or less are left out.
+    """
+    rows = _year_rows(df, year)
+    rows = rows[rows["spending"]]
+    table = (-rows.pivot_table(index="category", columns="month_number", values="amount",
+                               aggfunc="sum", fill_value=0.0))
+    table = table.reindex(columns=range(1, 13), fill_value=0.0)
+    table["total"] = table.sum(axis=1)
+    return table[table["total"] > 0].sort_values("total", ascending=False)

@@ -1,0 +1,47 @@
+# Look & feel: calm "Swiss minimal" finance style.
+# Trust blue as the only accent, IBM Plex Sans, soft cards, light and dark variants.
+
+[server]
+runOnSave = true
+
+[theme]
+font = "'IBM Plex Sans':https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+headingFont = "'IBM Plex Sans':https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+headingFontWeights = [650, 600, 600]
+headingFontSizes = ["2rem", "1.25rem", "1.0625rem"]
+baseFontSize = 15
+baseRadius = "12px"
+buttonRadius = "10px"
+showWidgetBorder = true
+showSidebarBorder = true
+# Categorical slots 1-5 of the validated dataviz palette (same order as the app's charts).
+chartCategoricalColors = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"]
+
+[theme.light]
+primaryColor = "#1d4ed8"
+backgroundColor = "#f8fafc"
+secondaryBackgroundColor = "#eef2f7"
+textColor = "#0f172a"
+borderColor = "#e2e8f0"
+linkColor = "#1d4ed8"
+dataframeHeaderBackgroundColor = "#f1f5f9"
+
+[theme.light.sidebar]
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef2f7"
+borderColor = "#e2e8f0"
+
+[theme.dark]
+primaryColor = "#60a5fa"
+backgroundColor = "#0b1220"
+secondaryBackgroundColor = "#172033"
+textColor = "#e2e8f0"
+borderColor = "#1f2a3d"
+linkColor = "#93c5fd"
+dataframeHeaderBackgroundColor = "#131c2e"
+chartCategoricalColors = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181"]
+
+[theme.dark.sidebar]
+backgroundColor = "#0f172a"
+secondaryBackgroundColor = "#172033"
+borderColor = "#1f2a3d"

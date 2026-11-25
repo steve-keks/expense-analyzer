@@ -1,0 +1,224 @@
+# Automatic categorization rules.
+#
+# Each category has a list of case-insensitive regular expressions that are
+# matched against "payee + description". The first category with a matching
+# pattern wins, so put more specific categories first. Use \b for word
+# boundaries so short names don't match inside other words.
+#
+# Patterns cover German and Finnish banks, shops and words (Finnish entries
+# are marked "# fi").
+#
+# Categories you pick by hand in the UI always win over these rules, and
+# "remembered" payees (learned from your changes) win over them too.
+#
+# After editing this file, open the "Categories" page and click
+# "Re-run automatic categorization".
+
+categories:
+  # Money moved between your own accounts. Listed first so it wins over other
+  # rules, and left out of income/expense totals (see exclude_from_totals).
+  Transfers:
+    - umbuchung
+    - übertrag
+    - eigene[sn]? (konto|überweisung)
+    - \bmy transfer\b
+    - \bown (account|transfer)
+    - omien tilien          # fi: between own accounts
+    - omalle tilille        # fi: to own account
+    - oma(t)? siirto        # fi: own transfer
+  Income:
+    - gehalt
+    - \blohn
+    - salary
+    - bezüge
+    - kindergeld
+    - \bpalkka              # fi: salary
+    - lomaraha              # fi: holiday bonus
+    - \beläke               # fi: pension
+    - \bkela\b              # fi: social insurance benefits
+    - lapsilisä             # fi: child benefit
+    - veronpalautus         # fi: tax refund
+  Rent & Housing:
+    - \bmiete\b
+    - \brent\b
+    - hausgeld
+    - nebenkosten
+    - \bvuokra              # fi: rent
+    - vastike               # fi: housing company fee (yhtiövastike, hoitovastike)
+    - asunto oy             # fi: housing company
+    - \bas oy\b             # fi: housing company
+  Utilities:
+    - stadtwerke
+    - \bstrom
+    - \bgas\b
+    - \bwasser
+    - vattenfall
+    - \be\.?on\b
+    - telekom
+    - vodafone
+    - \bo2\b
+    - 1&1
+    - rundfunk
+    - \bsähkö               # fi: electricity
+    - kaukolämpö            # fi: district heating
+    - vesimaksu             # fi: water bill
+    - \bhelen\b             # fi
+    - fortum                # fi
+    - \belisa\b             # fi
+    - \btelia\b             # fi
+    - \bdna\b               # fi
+    - laajakaista           # fi: broadband
+  Groceries:
+    - \brewe\b
+    - edeka
+    - \baldi\b
+    - \blidl\b
+    - \bnetto\b
+    - \bpenny\b
+    - kaufland
+    - \breal\b
+    - globus
+    - \bnorma\b
+    - tegut
+    - bäcker
+    - baecker
+    - k-market              # fi
+    - k-supermarket         # fi
+    - k-citymarket          # fi
+    - \bprisma\b            # fi
+    - s-market              # fi
+    - \balepa\b             # fi
+    - \bsale\b              # fi (S-Group store; may also match English "sale")
+    - \bsiwa\b              # fi
+    - \bmale\b              # fi
+    - ruokakauppa           # fi: grocery store
+    - leipomo               # fi: bakery
+  Drugstore:
+    - \bdm\b
+    - rossmann
+    - müller (drogerie|handels)
+    - mueller (drogerie|handels)
+  Dining Out:
+    - restaurant
+    - pizzeria
+    - café
+    - \bcafe\b
+    - mcdonald
+    - burger king
+    - lieferando
+    - \bwolt\b
+    - ravintola             # fi: restaurant
+    - kahvila               # fi: café
+    - \bbaari\b             # fi: bar
+    - hesburger             # fi
+    - foodora               # fi
+    - \blounas              # fi: lunch
+  Transport:
+    - \baral\b
+    - \bshell\b
+    - \besso\b
+    - \btotal\b
+    - tankstelle
+    - deutsche bahn
+    - \bdb\b
+    - \bmvg\b
+    - \bbvg\b
+    - \bhvv\b
+    - \brmv\b
+    - deutschlandticket
+    - \buber\b
+    - flixbus
+    - \bneste\b             # fi
+    - \bst1\b               # fi
+    - \babc\b               # fi
+    - \bteboil\b            # fi
+    - \bhsl\b               # fi: Helsinki public transport
+    - \bnysse\b             # fi: Tampere public transport
+    - \bvr\b                # fi: national railway
+    - \btaksi               # fi: taxi
+    - polttoaine            # fi: fuel
+    - pysäköinti            # fi: parking
+    - easypark              # fi
+  Shopping:
+    - amazon
+    - zalando
+    - \botto\b(?!.?automa)  # German shop, not the Finnish Otto ATM
+    - \bikea\b
+    - media ?markt
+    - \bsaturn\b
+    - h&m
+    - \bebay\b
+    - verkkokauppa          # fi
+    - gigantti              # fi
+    - tokmanni              # fi
+    - stockmann             # fi
+    - clas ohlson           # fi
+    - \bjysk\b              # fi
+    - \bmusti ja mirri      # fi: pet store
+    - \bpower (finland|oy)  # fi
+  Subscriptions:
+    - netflix
+    - spotify
+    - disney
+    - apple\.com
+    - google \*
+    - youtube
+    - audible
+    - adobe
+    - \bhbo\b
+    - \bruutu               # fi
+    - \bc more\b            # fi
+    - helsingin sanomat     # fi: newspaper
+    - kuukausimaksu         # fi: monthly fee
+  Insurance:
+    - versicherung
+    - allianz
+    - \bhuk\b
+    - \bergo\b
+    - \baxa\b
+    - vakuutus              # fi: insurance
+    - lähitapiola           # fi
+    - \bfennia\b            # fi
+    - \bturva\b             # fi
+    - if vahinko            # fi: If P&C
+    - pohjola vakuutus      # fi
+  Health:
+    - apotheke
+    - \barzt
+    - zahnarzt
+    - fitness
+    - urban sports
+    - apteekki              # fi: pharmacy
+    - lääkäri               # fi: doctor (hammaslääkäri = dentist)
+    - terveystalo           # fi
+    - mehiläinen            # fi
+    - pihlajalinna          # fi
+    - kuntosali             # fi: gym
+  Cash:
+    - bargeld
+    - geldautomat
+    - \batm\b
+    - käteisnosto           # fi: cash withdrawal
+    - automaattinosto       # fi: ATM withdrawal
+    - \botto automat        # fi: Otto ATM
+  Travel:
+    - airbnb
+    - booking\.com
+    - lufthansa
+    - ryanair
+    - eurowings
+    - \bhotel
+    - finnair               # fi
+    - viking line           # fi
+    - tallink               # fi
+    - \bscandic\b           # fi: hotel chain
+    - \bsokos hotel         # fi
+
+# Used when no rule matches.
+fallback_expense: Uncategorized
+fallback_income: Other Income
+
+# Categories that aren't real income or spending. They stay visible on the
+# Transactions page but are left out of the month and year overviews.
+exclude_from_totals:
+  - Transfers

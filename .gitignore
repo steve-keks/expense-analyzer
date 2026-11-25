@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv
+.pytest_cache/
+
+# Local Claude setup: third-party skills and preview config (has local paths)
+.claude/skills/
+.claude/launch.json
+
+# Generated code graph (rebuild with: graphify extract . --code-only --exclude .claude)
+graphify-out/
+
+# Your personal financial data - never commit
+data/
+*.db
