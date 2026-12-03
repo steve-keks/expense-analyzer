@@ -16,7 +16,8 @@ frontend/test-results/
 frontend/playwright-report/
 
 # Local Claude setup
-.claude/skills/
+.claude/skills/*
+!.claude/skills/graphify/
 .claude/launch.json
 
 graphify-out/
@@ -53,3 +54,6 @@ samples/
 
 # Files the owner supplied locally (not for the remote repo)
 docs/SPEC.md
+
+# macOS folder metadata
+.DS_Store
