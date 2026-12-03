@@ -1,0 +1,43 @@
+﻿Tilinumero;FI12 3456 7890 1234 56
+Ajanjakso;01.06.2026 - 31.07.2026
+
+Kirjauspäivä;Määrä;Maksaja;Maksunsaaja;Nimi;Otsikko;Viitenumero;Valuutta;Saldo
+2026/06/03;-23,24;Matti Meikäläinen;ALEPA HAKANIEMI;ALEPA HAKANIEMI;"Korttiosto";;EUR;4 976,76
+2026/06/04;-24,52;Matti Meikäläinen;FINNKINO TENNISPALATSI;FINNKINO TENNISPALATSI;"Korttiosto";;EUR;4 952,24
+2026/06/04;-78,44;Matti Meikäläinen;TERVEYSTALO;TERVEYSTALO;"Korttiosto";;EUR;4 873,80
+2026/06/04;-33,68;Matti Meikäläinen;VR-YHTYMA OYJ;VR-YHTYMA OYJ;"Korttiosto";;EUR;4 840,12
+2026/06/04;-69,30;Matti Meikäläinen;TERVEYSTALO;TERVEYSTALO;"Korttiosto";;EUR;4 770,82
+2026/06/06;-13,72;Matti Meikäläinen;ALEPA HAKANIEMI;ALEPA HAKANIEMI;"Korttiosto";;EUR;4 757,10
+2026/06/06;-13,24;Matti Meikäläinen;ALEPA HAKANIEMI;ALEPA HAKANIEMI;"Korttiosto";;EUR;4 743,86
+2026/06/07;-90,05;Matti Meikäläinen;TERVEYSTALO;TERVEYSTALO;"Korttiosto";;EUR;4 653,81
+2026/06/08;-73,24;Matti Meikäläinen;TERVEYSTALO;TERVEYSTALO;"Korttiosto";;EUR;4 580,57
+2026/06/10;-26,92;Matti Meikäläinen;FOODORA;FOODORA;"Korttiosto";;EUR;4 553,65
+2026/06/12;-23,89;Matti Meikäläinen;FINNKINO TENNISPALATSI;FINNKINO TENNISPALATSI;"Korttiosto";;EUR;4 529,76
+2026/06/15;-18,34;Matti Meikäläinen;S-MARKET KALLIO;S-MARKET KALLIO;"Korttiosto";;EUR;4 511,42
+2026/06/15;-66,19;Matti Meikäläinen;S-MARKET KALLIO;S-MARKET KALLIO;"Korttiosto";;EUR;4 445,23
+2026/06/15;3 123,45;ACME OY;Matti Meikäläinen;ACME OY;"Palkka Kesäkuun palkka";;EUR;7 568,68
+2026/06/20;-29,92;Matti Meikäläinen;FOODORA;FOODORA;"Korttiosto";;EUR;7 538,76
+2026/06/20;-1 234,56;Matti Meikäläinen;IKEA ESPOO;IKEA ESPOO;"Korttiosto Sohva; ""Kivik""
+Toimitus";;EUR;6 304,20
+2026/06/24;-23,01;Matti Meikäläinen;ALEPA HAKANIEMI;ALEPA HAKANIEMI;"Korttiosto";;EUR;6 281,19
+2026/06/27;-74,28;Matti Meikäläinen;VR-YHTYMA OYJ;VR-YHTYMA OYJ;"Korttiosto";;EUR;6 206,91
+2026/06/27;-32,05;Matti Meikäläinen;FOODORA;FOODORA;"Korttiosto";;EUR;6 174,86
+2026/06/28;-94,27;Matti Meikäläinen;TERVEYSTALO;TERVEYSTALO;"Korttiosto";;EUR;6 080,59
+2026/07/02;-11,07;Matti Meikäläinen;ALEPA HAKANIEMI;ALEPA HAKANIEMI;"Korttiosto";;EUR;6 069,52
+2026/07/02;-2 500,00;Matti Meikäläinen;ASUNTO OY ESIMERKKI;ASUNTO OY ESIMERKKI;"E-lasku Yhtiövastike 1.234,56";;EUR;3 569,52
+2026/07/04;-24,87;Matti Meikäläinen;FOODORA;FOODORA;"Korttiosto";;EUR;3 544,65
+2026/07/06;-18,29;Matti Meikäläinen;FOODORA;FOODORA;"Korttiosto";;EUR;3 526,36
+2026/07/07;-67,67;Matti Meikäläinen;TERVEYSTALO;TERVEYSTALO;"Korttiosto";;EUR;3 458,69
+2026/07/08;-24,74;Matti Meikäläinen;FINNKINO TENNISPALATSI;FINNKINO TENNISPALATSI;"Korttiosto";;EUR;3 433,95
+2026/07/08;-87,51;Matti Meikäläinen;TERVEYSTALO;TERVEYSTALO;"Korttiosto";;EUR;3 346,44
+2026/07/08;-42,88;Matti Meikäläinen;VR-YHTYMA OYJ;VR-YHTYMA OYJ;"Korttiosto";;EUR;3 303,56
+2026/07/09;-33,51;Matti Meikäläinen;FOODORA;FOODORA;"Korttiosto";;EUR;3 270,05
+2026/07/15;-9,03;Matti Meikäläinen;ALEPA HAKANIEMI;ALEPA HAKANIEMI;"Korttiosto";;EUR;3 261,02
+2026/07/15;3 123,45;ACME OY;Matti Meikäläinen;ACME OY;"Palkka Heinäkuun palkka";;EUR;6 384,47
+2026/07/16;-114,86;Matti Meikäläinen;TERVEYSTALO;TERVEYSTALO;"Korttiosto";;EUR;6 269,61
+2026/07/17;-25,81;Matti Meikäläinen;FOODORA;FOODORA;"Korttiosto";;EUR;6 243,80
+2026/07/25;-109,10;Matti Meikäläinen;TERVEYSTALO;TERVEYSTALO;"Korttiosto";;EUR;6 134,70
+
+Yhteensä;1 134,70;;;;;;;
+Loppusaldo;6 134,70;;;;;;;
+
