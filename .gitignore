@@ -2,19 +2,54 @@
 __pycache__/
 *.py[oc]
 build/
-dist/
 wheels/
 *.egg-info
 .venv
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Local Claude setup: third-party skills and preview config (has local paths)
+# Node
+node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+
+# Local Claude setup
 .claude/skills/
 .claude/launch.json
 
-# Generated code graph (rebuild with: graphify extract . --code-only --exclude .claude)
 graphify-out/
 
 # Your personal financial data - never commit
 data/
 *.db
+*.db-wal
+*.db-shm
+.cost-analyzer*/
+
+# Bank exports / statements anywhere in the repo (only synthetic test fixtures are allowed)
+*.csv
+*.tsv
+*.txt
+*.xls
+*.xlsx
+*.xlsm
+*.ods
+*.pdf
+*.ofx
+*.qfx
+*.qif
+*.sta
+*.mt940
+*.camt
+*.xml
+*.json.bak
+backups/
+exports/
+uploads/
+samples/
+!backend/tests/fixtures/*.csv
+
+# Files the owner supplied locally (not for the remote repo)
+docs/SPEC.md
