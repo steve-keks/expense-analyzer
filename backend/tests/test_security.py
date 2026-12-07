@@ -83,3 +83,24 @@ def test_same_origin_requests_still_work(client: TestClient) -> None:
 def test_cross_site_reads_are_not_blocked(client: TestClient) -> None:
     response = client.get("/api/health", headers={"Origin": "https://evil.example"})
     assert response.status_code == 200
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1:8000", "localhost:8000", "[::1]:8000", "localhost"])
+def test_local_host_headers_are_served(client: TestClient, host: str) -> None:
+    assert client.get("/api/health", headers={"Host": host}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "host", ["rebind.evil.example:8000", "127.0.0.1.evil.example", "evil.example", "0.0.0.0:8000"]
+)
+def test_dns_rebinding_hosts_are_rejected(client: TestClient, host: str) -> None:
+    """A page whose domain re-resolves to 127.0.0.1 must not read or change data."""
+    import_file(client, "fi_op_2026_09.csv", "Checking")
+    before = _count(client)
+    rebind = {"Host": host, "Sec-Fetch-Site": "same-origin"}  # same-origin after rebinding
+    assert client.get("/api/backup/export", headers=rebind).status_code == 400
+    wipe = client.post(
+        "/api/backup/import", files={"file": ("b.json", WIPE, "application/json")}, headers=rebind
+    )
+    assert wipe.status_code == 400
+    assert _count(client) == before

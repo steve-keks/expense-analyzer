@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { eur, formatDate, formatMonth, monthBounds, parseEurInput, percent } from "./utils";
+import {
+  escapeHtml,
+  eur,
+  formatDate,
+  formatMonth,
+  monthBounds,
+  parseEurInput,
+  percent,
+} from "./utils";
 
 const nbsp = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 
@@ -34,5 +42,15 @@ describe("formatting helpers", () => {
     expect(parseEurInput("0.1")).toBe(10);
     expect(parseEurInput("")).toBeNull();
     expect(parseEurInput("abc")).toBeNull();
+  });
+});
+
+describe("escapeHtml", () => {
+  it("neutralizes markup in names shown in chart tooltips", () => {
+    expect(escapeHtml('<img src=x onerror="alert(1)">')).toBe(
+      "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;",
+    );
+    expect(escapeHtml("Tom & Jerry's › Café")).toBe("Tom &amp; Jerry&#39;s › Café");
+    expect(escapeHtml(undefined)).toBe("");
   });
 });
