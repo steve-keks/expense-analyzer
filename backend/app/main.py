@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from . import config
 from .api import catalog, imports, insights, transactions
 from .db import init_db
+from .security import SameOriginMiddleware
 
 
 @asynccontextmanager
@@ -21,6 +22,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Cost Analyzer", version="1.0.0", lifespan=lifespan)
+app.add_middleware(SameOriginMiddleware)
 
 
 @app.get("/api/health", tags=["health"])

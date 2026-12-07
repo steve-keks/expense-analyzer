@@ -22,7 +22,7 @@ export default defineConfig({
     command: `uv run uvicorn app.main:app --host 127.0.0.1 --port ${port}`,
     cwd: "../backend",
     url: `http://127.0.0.1:${port}/api/health`,
-    env: { COST_ANALYZER_DATA_DIR: dataDir },
+    env: { COST_ANALYZER_DATA_DIR: dataDir, COST_ANALYZER_PORT: String(port) },
     reuseExistingServer: false,
     timeout: 60_000,
   },
