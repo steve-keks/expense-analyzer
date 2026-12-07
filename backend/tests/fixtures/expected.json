@@ -1,0 +1,39 @@
+{
+  "fi_op_2026_09.csv": {
+    "rows": 54,
+    "sum_cents": 11895,
+    "encoding": "cp1252",
+    "delimiter": ";"
+  },
+  "fi_op_2026_10.csv": {
+    "rows": 54,
+    "sum_cents": 12450,
+    "encoding": "cp1252",
+    "delimiter": ";"
+  },
+  "fi_nordea_preamble.csv": {
+    "rows": 34,
+    "sum_cents": 113470,
+    "encoding": "utf-8-sig",
+    "delimiter": ";"
+  },
+  "intl_generic.csv": {
+    "rows": 28,
+    "sum_cents": 595016,
+    "encoding": "utf-8",
+    "delimiter": ","
+  },
+  "credit_card.csv": {
+    "rows": 20,
+    "sum_cents": -212013,
+    "encoding": "utf-8",
+    "delimiter": "\t",
+    "invert_sign": true
+  },
+  "de_girokonto.csv": {
+    "encoding": "cp1252",
+    "delimiter": ";",
+    "rows": 161,
+    "sum_cents": 353593
+  }
+}

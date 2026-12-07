@@ -1,69 +1,56 @@
-# Expense Analyzer
+# Cost Analyzer
 
-Import your bank's CSV exports, get every transaction categorized automatically,
-fix categories where needed, and see where your money goes each month.
-Everything stays local: data lives in `data/expenses.db` (git-ignored).
+A single-user web app that runs only on your machine. Import bank CSV exports, get every
+transaction categorized, fix categories during import, see where your money goes, and get a
+ranked list of concrete savings opportunities.
 
-## Run
+- **Private**: binds to `127.0.0.1`, no telemetry, no external calls. Data lives in
+  `~/.cost-analyzer/data.db`. The optional local AI (Ollama) is off by default.
+- **Traceable**: every number on screen opens the transactions behind it with one click.
+- **Reversible**: original CSV files are never modified; every import can be undone.
+
+Full specification: [docs/SPEC.md](docs/SPEC.md).
+
+## Quick start
+
+Requires [uv](https://docs.astral.sh/uv/) and [pnpm](https://pnpm.io/) (`brew install uv pnpm`).
 
 ```bash
-uv run expenses
+make install
+make run        # builds the UI and serves everything on http://127.0.0.1:8000
 ```
 
-Then open http://localhost:8501. No bank export at hand? Go to **Import** and click
-**Load sample data**.
+For development, `make dev` runs FastAPI on :8000 (auto-reload) and Vite on
+http://127.0.0.1:5173 (proxying `/api`).
 
-## Pages
+Want to look around first? `make demo` fills a separate database
+(`~/.cost-analyzer-demo`) with five years of synthetic transactions.
 
-- **Dashboard**: for one month or all months — total income and expenses, the
-  expense-to-income ratio and savings rate (against an 80% / 20% target), income and
-  expenses by category, budget vs. actual per category, trends for cash flow, expenses
-  and income with a simple 3-month forecast, and the biggest expenses. The forecast is
-  the average of the last 6 months; the band is their typical variation.
-- **Year overview**: yearly income, expenses, net, savings rate and average monthly
-  spending (compared with the previous year), income vs. expenses for each month, and a
-  category × month table with each category's total, monthly average and share.
-- **Transactions**: filter and search, and change any category straight in the
-  table. With **Apply changes to the same payee** on, the change also applies to every
-  other transaction from that payee and is remembered for future imports.
-- **Import**: upload one or more CSV exports. Duplicates are skipped, so
-  overlapping exports are fine.
-- **Categories**: add your own categories, set a monthly budget per category, forget
-  remembered payees, re-run the automatic rules.
+## What's inside
 
-## How categories are assigned
+| Page | What it does |
+| --- | --- |
+| **Import** | Drag & drop CSVs. Encoding, delimiter, header row and number format are detected; known formats match a saved *bank profile*, unknown ones get a mapping wizard with live preview. Duplicates are skipped, so overlapping exports are safe. Review categories grouped by merchant (keyboard-first) before anything is written. |
+| **Dashboard** | KPI strip vs. 12-month average, monthly trend, category treemap, cash-flow Sankey, this month vs. average, top merchants with sparklines, recurring payment calendar. Global filters for range, accounts, categories and essential vs. discretionary. |
+| **Transactions** | Search, filter, inline category edit ("apply to all from this merchant?" + "create a rule?"), bulk recategorize, notes, exclude one-offs from analysis. |
+| **Savings** | Seven explicit rules (subscriptions, budget overrun, spending creep, frequent small purchases, fees, eating out share, rising fixed bills), each with formula, EUR/year and its transactions. Dismiss, snooze, mark done (with realized-savings tracking), and a what-if simulator. |
+| **Rules** | Your rules and corrections, ordered by priority with hit counts; the ~270 built-in merchant rules. |
+| **Settings** | Preferences (targets, protected categories, thresholds), category management (rename, recolor, re-parent, merge, budgets), accounts and bank profiles, backup export/restore, local AI. |
 
-Highest priority first:
+## Categorization
 
-1. **manual**: you picked it for this transaction
-2. **learned**: you picked it for the same payee before
-3. **rule**: first matching pattern in [`config/categories.yaml`](config/categories.yaml)
-4. **fallback**: "Uncategorized" (expenses) or "Other Income"
-
-Edit `config/categories.yaml` to add your shops and payees, then click
-**Re-run automatic categorization** on the Categories page.
-
-**Transfers** between your own accounts are neither income nor spending. Categories
-listed under `exclude_from_totals` in `categories.yaml` (by default `Transfers`)
-stay visible on the Transactions page but are left out of the month and year
-overviews, which show a note with what was left out.
-
-## Supported files
-
-The importer detects the header row, separator (`;` `,` tab), number format
-(`1.234,56` / `1,234.56` / `+12,34`), date format (`DD.MM.YYYY`, `YYYY/MM/DD`,
-ISO) and encoding (UTF-8 / Windows-1252), and recognises common column names:
-
-- German: `Buchungstag`, `Betrag`, `Beguenstigter/Zahlungspflichtiger`, `Verwendungszweck`, …
-- Finnish (OP, Nordea, S-Pankki, Danske Bank): `Kirjauspäivä`, `Pvm`, `Määrä`,
-  `Summa`, `Saaja/Maksaja`, `Nimi`, `Saajan nimi`, `Viesti`, `Selitys`, …
-- English: `Date`, `Amount`, `Payee`, `Description`, …
-If your bank uses other names, add them to `COLUMN_SYNONYMS` in
-[`src/expense_analyzer/importer.py`](src/expense_analyzer/importer.py).
+First hit wins: **transfers** (own accounts or an opposite amount in another account within
+3 days) → **your rules** → **learned merchants** (from your corrections) → **built-in rules**
+→ **local LLM** (optional, always needs review) → uncategorized. Manual categories are never
+overwritten.
 
 ## Development
 
 ```bash
-uv run pytest
-uv run python scripts/make_sample.py   # regenerate samples/girokonto_sample.csv
+make test      # pytest + vitest
+make lint      # ruff, mypy, tsc, eslint, prettier
+make e2e       # Playwright: import -> review -> dashboard on a clean database
+make api-types # regenerate the TypeScript client from FastAPI's OpenAPI schema
 ```
+
+Parser fixtures (anonymized) live in `backend/tests/fixtures/`.
