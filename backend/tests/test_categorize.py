@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from datetime import date
+
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app.categorize.engine import Categorizer, Item, recategorize_all
-from app.models import Category, Rule, Transaction
+from app.categorize.engine import Categorizer, Item, find_opposite_transfers, recategorize_all
+from app.models import Account, Category, ImportBatch, Rule, Transaction
 from app.seed import category_paths
 from tests.conftest import import_file
 
@@ -115,6 +117,63 @@ def test_transfer_detection_own_account_and_opposite_amount(
     # Transfers never count as spending.
     dash = client.post("/api/analytics/dashboard", json={}).json()
     assert all(s["name"] != "Transfers" for s in dash["monthly"]["series"])
+
+
+def _existing_tx(session: Session, counterparty: str, amount_cents: int, booked_on: date) -> int:
+    """Store one transaction in a separate 'Card' account and return the checking account id."""
+    card = Account(name="Card", type="credit")
+    checking = Account(name="Checking")
+    session.add(card)
+    session.add(checking)
+    session.flush()
+    assert card.id is not None and checking.id is not None
+    batch = ImportBatch(account_id=card.id, filename="card.csv", file_sha256="x")
+    session.add(batch)
+    session.flush()
+    assert batch.id is not None
+    session.add(
+        Transaction(
+            account_id=card.id,
+            batch_id=batch.id,
+            fingerprint="card-1",
+            booked_on=booked_on,
+            amount_cents=amount_cents,
+            counterparty_raw=counterparty,
+            merchant_normalized=counterparty,
+        )
+    )
+    session.commit()
+    return checking.id
+
+
+def test_opposite_amount_alone_is_not_a_transfer(session: Session) -> None:
+    """A purchase on one account and an unrelated refund on another must not pair up."""
+    checking = _existing_tx(session, "ZALANDO REFUND", 5000, date(2026, 9, 10))
+    engine = Categorizer.from_session(session)
+    purchase = Item("K-MARKET", "K-MARKET KAMPPI", "", -5000, checking, date(2026, 9, 9))
+    assert find_opposite_transfers(session, checking, [purchase], engine) == {}
+
+
+def test_opposite_amount_with_transfer_text_on_either_side(session: Session) -> None:
+    checking = _existing_tx(session, "PAYMENT THANK YOU", 5000, date(2026, 9, 10))
+    engine = Categorizer.from_session(session)
+    bill = Item("LUOTTOKORTIN LASKU", "LUOTTOKORTIN LASKU", "", -5000, checking, date(2026, 9, 9))
+    assert list(find_opposite_transfers(session, checking, [bill], engine)) == [0]
+    # Evidence on the stored side is enough too (a user rule pointing to a transfer category).
+    session.add(
+        Rule(
+            match_field="counterparty",
+            match_type="contains",
+            pattern="PAYMENT THANK YOU",
+            category_id=cat_id(session, "Transfers > Credit card payment"),
+            created_from="user",
+        )
+    )
+    session.commit()
+    engine = Categorizer.from_session(session)
+    plain = Item("ACME", "ACME", "", -5000, checking, date(2026, 9, 9))
+    assert list(find_opposite_transfers(session, checking, [plain], engine)) == [0]
+    assert not engine.hits  # the evidence check never counts rule hits
 
 
 def test_manual_category_is_never_overwritten(client: TestClient, session: Session) -> None:

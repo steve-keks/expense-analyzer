@@ -280,7 +280,7 @@ def stage(
         )
         for r in outcome.rows
     ]
-    opposite = find_opposite_transfers(session, account_id, items)
+    opposite = find_opposite_transfers(session, account_id, items, engine)
     transfer_id = engine.transfer_category_id()
     rows: list[StagedRow] = []
     for index, (parsed, item, fp) in enumerate(zip(outcome.rows, items, fps, strict=True)):
@@ -514,7 +514,17 @@ def commit(
         others = find_opposite_transfers(
             session,
             account.id,
-            [Item(tx.merchant_normalized, "", "", amount, account.id, tx.booked_on)],
+            [
+                Item(
+                    tx.merchant_normalized,
+                    tx.counterparty_raw,
+                    tx.description,
+                    amount,
+                    account.id,
+                    tx.booked_on,
+                )
+            ],
+            engine,
         )
         for other in others.values():
             if other.category_source != "manual":

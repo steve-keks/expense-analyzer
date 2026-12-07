@@ -146,6 +146,17 @@ class Categorizer:
         return next((cid for cid, c in self.categories.items() if c.kind == "transfer"), None)
 
     def categorize(self, item: Item) -> Result:
+        result = self.classify(item)
+        if result.rule_id:
+            self.hits[result.rule_id] += 1
+        return result
+
+    def looks_like_transfer(self, item: Item) -> bool:
+        """True when the item's own text says transfer (own-account term or a transfer rule)."""
+        return self.classify(item).is_transfer
+
+    def classify(self, item: Item) -> Result:
+        """Run the cascade without counting rule hits."""
         # 1. Transfers between own accounts (counterparty is one of your accounts).
         haystack = f"{item.counterparty} {item.description}".upper()
         compact = re.sub(r"\s", "", haystack)
@@ -163,7 +174,6 @@ class Categorizer:
             if compiled.matches(item) and self._kind_ok(
                 compiled.rule.category_id, item.amount_cents
             ):
-                self.hits[compiled.rule.id or 0] += 1
                 cid = compiled.rule.category_id
                 return Result(
                     cid,
@@ -189,7 +199,6 @@ class Categorizer:
             if compiled.matches(item) and self._kind_ok(
                 compiled.rule.category_id, item.amount_cents
             ):
-                self.hits[compiled.rule.id or 0] += 1
                 cid = compiled.rule.category_id
                 return Result(
                     cid,
@@ -241,9 +250,18 @@ def own_account_terms(session: Session) -> list[str]:
 
 
 def find_opposite_transfers(
-    session: Session, account_id: int | None, items: list[Item], days: int = 3
+    session: Session,
+    account_id: int | None,
+    items: list[Item],
+    engine: Categorizer,
+    days: int = 3,
 ) -> dict[int, Transaction]:
-    """Index of items that have an opposite amount in another account within ``days``."""
+    """Index of items that have an opposite amount in another account within ``days``.
+
+    Amount and date alone are not enough (a refund on one account and a purchase on
+    another can line up by chance), so at least one side must also look like a
+    transfer by its text: an own-account term or a rule pointing to a transfer category.
+    """
     dated = [(i, it) for i, it in enumerate(items) if it.booked_on is not None]
     if not dated:
         return {}
@@ -259,14 +277,25 @@ def find_opposite_transfers(
     used: set[int] = set()
     for index, item in dated:
         assert item.booked_on is not None
+        item_evidence = engine.looks_like_transfer(item)
         for tx in candidates.get(-item.amount_cents, []):
             if tx.id in used or tx.category_source == "manual" and not tx.is_transfer:
                 continue
-            if abs((tx.booked_on - item.booked_on).days) <= days:
+            if abs((tx.booked_on - item.booked_on).days) > days:
+                continue
+            if item_evidence or _tx_looks_like_transfer(engine, tx):
                 matches[index] = tx
                 used.add(tx.id or 0)
                 break
     return matches
+
+
+def _tx_looks_like_transfer(engine: Categorizer, tx: Transaction) -> bool:
+    if tx.category_source == "manual":
+        return tx.is_transfer
+    return engine.looks_like_transfer(
+        Item(tx.merchant_normalized, tx.counterparty_raw, tx.description, tx.amount_cents)
+    )
 
 
 def recategorize_all(session: Session, include_learned: bool = True) -> int:
