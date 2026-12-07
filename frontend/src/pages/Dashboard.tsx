@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/primitives";
 import { useFilters } from "@/hooks/useFilters";
 import { useDrilldown } from "@/lib/drilldown";
-import { cn, eur, formatDate, formatMonth, percent } from "@/lib/utils";
+import { cn, escapeHtml, eur, formatDate, formatMonth, percent } from "@/lib/utils";
 
 export default function DashboardPage() {
   const { api } = useFilters();
@@ -361,7 +361,7 @@ function MonthVsAverage({ data }: { data: Dashboard }) {
       ...theme.tooltip,
       formatter: (p: unknown) => {
         const r = sorted[(p as { dataIndex: number }).dataIndex];
-        return `<b>${r.name}</b><br/>This month: ${eur(r.current_cents)}<br/>6-mo average: ${eur(
+        return `<b>${escapeHtml(r.name)}</b><br/>This month: ${eur(r.current_cents)}<br/>6-mo average: ${eur(
           r.average_cents,
         )}<br/>Difference: <b>${eur(r.diff_cents, { sign: true })}</b>`;
       },
@@ -437,7 +437,7 @@ function CategoryBreakdown({ data }: { data: Dashboard }) {
                 .map((x) => x.name)
                 .filter(Boolean)
                 .join(" › ");
-              return `<b>${path}</b><br/>${eur(info.value)} · ${percent(info.value / total, 1)}`;
+              return `<b>${escapeHtml(path)}</b><br/>${eur(info.value)} · ${percent(info.value / total, 1)}`;
             },
           },
           series: [
@@ -563,8 +563,10 @@ function CashFlow({ data }: { data: Dashboard }) {
           data: { source?: string; target?: string };
         };
         return info.dataType === "edge"
-          ? `${info.data.source?.trim()} → ${info.data.target?.trim()}<br/><b>${eur(info.value)}</b>`
-          : `<b>${info.name.trim()}</b><br/>${eur(info.value)}`;
+          ? `${escapeHtml(info.data.source?.trim())} → ${escapeHtml(
+              info.data.target?.trim(),
+            )}<br/><b>${eur(info.value)}</b>`
+          : `<b>${escapeHtml(info.name.trim())}</b><br/>${eur(info.value)}`;
       },
     },
     series: [

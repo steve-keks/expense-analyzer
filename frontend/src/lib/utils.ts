@@ -71,6 +71,19 @@ export function parseEurInput(text: string): number | null {
   return Number.isFinite(value) ? Math.round(value * 100) : null;
 }
 
+const HTML_ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+/** Escape text for insertion into an HTML string (e.g. ECharts tooltip formatters). */
+export function escapeHtml(text: unknown): string {
+  return String(text ?? "").replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+}
+
 export function pluralize(n: number, one: string, many = `${one}s`) {
   return `${n.toLocaleString("fi-FI")} ${n === 1 ? one : many}`;
 }

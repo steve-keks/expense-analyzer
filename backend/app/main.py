@@ -8,11 +8,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import config
 from .api import catalog, imports, insights, transactions
 from .db import init_db
-from .security import SameOriginMiddleware
+from .security import LOCAL_HOSTS, SameOriginMiddleware
 
 
 @asynccontextmanager
@@ -23,6 +24,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Cost Analyzer", version="1.0.0", lifespan=lifespan)
 app.add_middleware(SameOriginMiddleware)
+# Added last so it runs first: reject requests not addressed to this machine.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(LOCAL_HOSTS), www_redirect=False)
 
 
 @app.get("/api/health", tags=["health"])

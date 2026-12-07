@@ -36,7 +36,8 @@ def session(db: None) -> Iterator[Session]:
 def client(db: None) -> Iterator[TestClient]:
     from app.main import app
 
-    with TestClient(app) as c:
+    # The app only answers requests addressed to this machine (DNS-rebinding guard).
+    with TestClient(app, base_url="http://127.0.0.1:8000") as c:
         yield c
 
 

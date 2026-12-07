@@ -1,4 +1,9 @@
-"""Reject cross-site state-changing requests (CSRF protection for the local server).
+"""Protect the local server from web pages open in the user's browser.
+
+1. Host check (DNS rebinding): an attacker's domain can re-resolve to 127.0.0.1,
+   which makes its page same-origin with this server. Requests are only served
+   when the ``Host`` header names this machine (see :data:`LOCAL_HOSTS`).
+2. Cross-site write check (CSRF), below.
 
 Binding to 127.0.0.1 keeps other machines out, but any web page open in the
 user's browser can still send requests to it. ``multipart/form-data`` posts
@@ -21,6 +26,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from . import config
 
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]")
 UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 SAME_SITE_FETCH = frozenset({"same-origin", "none"})
 VITE_DEV_PORT = 5173
@@ -28,8 +34,7 @@ VITE_DEV_PORT = 5173
 
 def allowed_origins(port: int = config.PORT) -> frozenset[str]:
     """The app's own origins: the backend port plus the Vite dev server."""
-    hosts = ("127.0.0.1", "localhost", "[::1]")
-    return frozenset(f"http://{host}:{p}" for host in hosts for p in (port, VITE_DEV_PORT))
+    return frozenset(f"http://{host}:{p}" for host in LOCAL_HOSTS for p in (port, VITE_DEV_PORT))
 
 
 def is_request_allowed(
