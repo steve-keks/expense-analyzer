@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
+from app import db as db_module
 from app.security import allowed_origins, is_request_allowed
 
 from .conftest import import_file
@@ -104,3 +107,24 @@ def test_dns_rebinding_hosts_are_rejected(client: TestClient, host: str) -> None
     )
     assert wipe.status_code == 400
     assert _count(client) == before
+
+
+def test_database_is_private_to_the_user(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    folder = tmp_path / "data"
+    monkeypatch.setenv("COST_ANALYZER_DATA_DIR", str(folder))
+    monkeypatch.delenv("COST_ANALYZER_DB_URL", raising=False)
+    file = folder / "data.db"
+    try:
+        db_module.reset_engine()
+        db_module.init_db()
+        assert folder.stat().st_mode & 0o777 == 0o700
+        assert file.stat().st_mode & 0o777 == 0o600
+
+        # An older, world-readable database is tightened on the next start.
+        db_module.reset_engine()
+        file.chmod(0o644)
+        db_module.init_db()
+        with db_module.get_engine().connect():
+            assert {f.stat().st_mode & 0o777 for f in folder.iterdir()} == {0o600}
+    finally:
+        db_module.reset_engine()

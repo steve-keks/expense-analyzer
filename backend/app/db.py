@@ -44,9 +44,19 @@ def migrate() -> None:
     command.upgrade(alembic_config(), "head")
 
 
+def _restrict_to_owner() -> None:
+    """Make the database readable by this user only, creating it if needed."""
+    file = get_engine().url.database
+    if file and file != ":memory:":
+        # Before SQLite opens it: the -wal and -shm files copy these permissions.
+        Path(file).touch(mode=0o600)
+        Path(file).chmod(0o600)
+
+
 def init_db() -> None:
     from .seed import ensure_seed_data
 
+    _restrict_to_owner()
     migrate()
     with Session(get_engine()) as session:
         ensure_seed_data(session)
