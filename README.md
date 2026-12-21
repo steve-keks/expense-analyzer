@@ -11,14 +11,25 @@ ranked list of concrete savings opportunities.
 
 Full specification: [docs/SPEC.md](docs/SPEC.md).
 
-## Quick start
+## Start it locally
 
-Requires [uv](https://docs.astral.sh/uv/) and [pnpm](https://pnpm.io/) (`brew install uv pnpm`).
+One-time setup, in the terminal (needs [Homebrew](https://brew.sh)):
 
 ```bash
+brew install uv node pnpm
+git clone https://github.com/steve-keks/expense-analyzer.git
+cd expense-analyzer
 make install
-make run        # builds the UI and serves everything on http://127.0.0.1:8000
 ```
+
+Every time you want to use the app, from the project folder:
+
+```bash
+make run
+```
+
+Then open http://127.0.0.1:8000 in your browser. Keep the terminal window open while you use
+the app and press `Ctrl+C` to stop it. Your imported transactions are kept between runs.
 
 For development, `make dev` runs FastAPI on :8000 (auto-reload) and Vite on
 http://127.0.0.1:5173 (proxying `/api`).
