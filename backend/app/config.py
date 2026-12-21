@@ -12,7 +12,7 @@ PORT = int(os.environ.get("COST_ANALYZER_PORT", "8000"))
 def data_dir() -> Path:
     """Directory holding the SQLite database (``~/.cost-analyzer`` by default)."""
     path = Path(os.environ.get("COST_ANALYZER_DATA_DIR", Path.home() / ".cost-analyzer"))
-    path.mkdir(parents=True, exist_ok=True)
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
     return path
 
 
